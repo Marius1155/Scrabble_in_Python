@@ -1,6 +1,6 @@
 import sys
 
-from classes import Game
+from game import Game
 
 def main():
     if len(sys.argv) < 2:

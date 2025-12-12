@@ -28,6 +28,12 @@ class Tile:
         self.letter = letter
         self.score = score
 
+    def get_letter(self):
+        return self.letter
+
+    def get_score(self):
+        return self.score
+
     def __str__(self):
         return f"[{self.letter},{self.score}]"
 
@@ -97,6 +103,13 @@ class Player:
     def add_tiles(self, new_tiles):
         self.tiles += new_tiles
 
+    def update_score(self, new_score):
+        self.score += new_score
+
+    def remove_tiles(self, tiles_to_remove):
+        for tile in tiles_to_remove:
+            self.tiles.remove(tile)
+
     def __str__(self):
         return " ".join([str(tile) for tile in self.tiles])
 
@@ -105,20 +118,62 @@ class Player:
 class Board:
     def __init__(self):
         self.size = 15
-        self.grid = [['' for _ in range(self.size)] for _ in range(self.size)]
+        self.grid = [[None for _ in range(self.size)] for _ in range(self.size)]
+        self.premiums = {
+            # TW
+            (0, 0): ('W', 3), (0, 7): ('W', 3), (0, 14): ('W', 3), (7, 0): ('W', 3),
+            (7, 14): ('W', 3), (14, 0): ('W', 3), (14, 7): ('W', 3), (14, 14): ('W', 3),
+
+            # DW
+            (1, 1): ('W', 2), (2, 2): ('W', 2), (3, 3): ('W', 2), (4, 4): ('W', 2),
+            (1, 13): ('W', 2), (2, 12): ('W', 2), (3, 11): ('W', 2), (4, 10): ('W', 2),
+            (10, 4): ('W', 2), (11, 3): ('W', 2), (12, 2): ('W', 2), (13, 1): ('W', 2),
+            (10, 10): ('W', 2), (11, 11): ('W', 2), (12, 12): ('W', 2), (13, 13): ('W', 2),
+            (7, 7): ('W', 2),
+
+            # TL
+            (1, 5): ('L', 3), (1, 9): ('L', 3),(5, 1): ('L', 3), (5, 5): ('L', 3), (5, 9): ('L', 3), (5, 13): ('L', 3),
+            (9, 1): ('L', 3), (9, 5): ('L', 3), (9, 9): ('L', 3), (9, 13): ('L', 3),(13, 5): ('L', 3), (13, 9): ('L', 3),
+
+            # DL
+            (0, 3): ('L', 2), (0, 11): ('L', 2),(2, 6): ('L', 2), (2, 8): ('L', 2),
+            (3, 0): ('L', 2), (3, 7): ('L', 2), (3, 14): ('L', 2), (6, 2): ('L', 2),
+            (6, 6): ('L', 2), (6, 8): ('L', 2), (6, 12): ('L', 2), (7, 3): ('L', 2),
+            (7, 11): ('L', 2), (8, 2): ('L', 2), (8, 6): ('L', 2), (8, 8): ('L', 2),
+            (8, 12): ('L', 2), (11, 0): ('L', 2), (11, 7): ('L', 2), (11, 14): ('L', 2),
+            (12, 6): ('L', 2), (12, 8): ('L', 2), (14, 3): ('L', 2), (14, 11): ('L', 2),
+        }
+
+    def is_empty(self):
+        return all(cell is None for row in self.grid for cell in row)
+
+    def square_is_empty(self, i, j):
+        return self.grid[i][j] is None
+
+    def get_premium_at(self, position):
+        return self.premiums.get(position, None)
 
 
 
-class Game:
-    def __init__(self, dict_file_path):
-        self.dictionary = Dictionary(dict_file_path)
-        self.board = Board()
-        self.tile_bag = TileBag()
-        self.player1 = Player()
-        self.player2 = Player()
-        self.player1.add_tiles(self.tile_bag.draw_tiles(7))
-        self.player2.add_tiles(self.tile_bag.draw_tiles(7))
 
-    def __str__(self):
-        return f"{self.dictionary}\n\n{self.tile_bag}\n\nPlayer 1:\n{self.player1}\n\nPlayer 2:\n{self.player2}"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
