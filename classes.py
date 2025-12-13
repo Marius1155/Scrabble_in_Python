@@ -153,6 +153,14 @@ class Board:
     def get_premium_at(self, position):
         return self.premiums.get(position, None)
 
+    def get_tile(self, position):
+        return self.grid[position]
+
+    def add_word(self, word):
+        for tile, row, column in word:
+            self.grid[row][column] = tile
+
+
 
 
 
