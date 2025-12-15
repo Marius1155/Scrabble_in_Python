@@ -1,6 +1,7 @@
 import sys
+from gui import ScrabbleGUI
+import tkinter as tk
 
-from game import Game
 
 def main():
     if len(sys.argv) < 2:
@@ -8,10 +9,10 @@ def main():
         sys.exit(1)
 
     dict_path = sys.argv[1]
-    game = Game(dict_path)
+    root = tk.Tk()
+    app = ScrabbleGUI(root, dict_path)
 
-    print(game)
-
+    root.mainloop()
 
 if __name__ == "__main__":
     main()

@@ -148,16 +148,20 @@ class Board:
         return all(cell is None for row in self.grid for cell in row)
 
     def square_is_empty(self, i, j):
+        if i < 0 or i > 14 or j < 0 or j > 14:
+            return True
+
         return self.grid[i][j] is None
 
     def get_premium_at(self, position):
         return self.premiums.get(position, None)
 
     def get_tile(self, position):
-        return self.grid[position]
+        row, col = position
+        return self.grid[row][col]
 
-    def add_word(self, word):
-        for tile, row, column in word:
+    def add_letters(self, letters):
+        for tile, (row, column) in letters:
             self.grid[row][column] = tile
 
 
