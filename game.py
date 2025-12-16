@@ -14,6 +14,10 @@ class Game:
     def __str__(self):
         return f"{self.dictionary}\n\n{self.tile_bag}\n\nPlayer 1:\n{self.player1}\n\nPlayer 2:\n{self.player2}"
 
+    def swap_tiles(self, player):
+        player.remove_tiles(player.tiles)
+        player.add_tiles(self.tile_bag.draw_tiles(7))
+
     def add_word(self, player, placements):
         if not placements:
             return

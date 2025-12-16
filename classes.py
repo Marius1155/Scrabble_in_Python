@@ -87,6 +87,10 @@ class TileBag:
                 drawn_tiles.append(self.tiles.pop())
         return drawn_tiles
 
+    def put_back_tiles(self, tiles):
+        for tile in tiles:
+            self.tiles.append(tile)
+
     def remaining_tiles(self):
         return len(self.tiles)
 
@@ -109,6 +113,9 @@ class Player:
     def remove_tiles(self, tiles_to_remove):
         for tile in tiles_to_remove:
             self.tiles.remove(tile)
+
+    def remove_tile_at_given_index(self, index):
+        return self.tiles.pop(index)
 
     def __str__(self):
         return " ".join([str(tile) for tile in self.tiles])

@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, simpledialog
 from game import Game
 from tkmacosx import Button
 
@@ -10,7 +10,7 @@ BOARD_SIZE = 15
 PREMIUM_COLORS = {
     ('W', 3): "#ff3333",
     ('W', 2): "#ffcccc",
-    ('L', 3): "#3333ff",
+    ('L', 3): "#4d4dff",
     ('L', 2): "#ccccff",
 }
 
@@ -32,6 +32,9 @@ class ScrabbleGUI:
     def __init__(self, root, dictionary_path):
         self.root = root
         self.root.title("SCRABBLE")
+        self.dictionary_path = dictionary_path
+        self.consecutive_passes = [0,0]
+        self.last_scores = [0,0]
 
         try:
             self.game = Game(dictionary_path)
@@ -52,17 +55,17 @@ class ScrabbleGUI:
         self.score_frame = tk.Frame(self.main_frame)
         self.score_frame.pack(fill=tk.X, pady=(0, 15))
 
-        self.p1_label = tk.Label(self.score_frame, text="Player 1: 0", font=FONT_SCORE)
-        self.p1_label.pack(side=tk.LEFT, padx=30)
+        self.p1_label = tk.Label(self.score_frame, text="Player 1: 0 (last move: 0)", font=FONT_SCORE)
+        self.p1_label.pack(side=tk.LEFT, expand=True)
 
         self.turn_label = tk.Label(self.score_frame, text="Player 1's Turn", fg="blue", font=FONT_TURN)
-        self.turn_label.pack(side=tk.LEFT, expand=True)
+        self.turn_label.pack(side=tk.LEFT, padx=50)
 
-        self.p2_label = tk.Label(self.score_frame, text="Player 2: 0", font=FONT_SCORE)
-        self.p2_label.pack(side=tk.RIGHT, padx=30)
+        self.p2_label = tk.Label(self.score_frame, text="Player 2: 0 (last move: 0)", font=FONT_SCORE)
+        self.p2_label.pack(side=tk.RIGHT, expand=True)
 
         self.board_frame = tk.Frame(self.main_frame)
-        self.board_frame.pack()
+        self.board_frame.pack(padx=100)
 
         self.board_widgets = [[None for _ in range(BOARD_SIZE)] for _ in range(BOARD_SIZE)]
 
@@ -76,7 +79,7 @@ class ScrabbleGUI:
 
         tk.Button(self.controls_frame, text="Submit Move", bg="#ddffdd", command=self.submit_move, font=FONT_BTN_CTRL, padx=10, pady=5).pack(side=tk.LEFT, padx=10)
         tk.Button(self.controls_frame, text="Recall Tiles", bg="#ffdddd", command=self.recall_tiles, font=FONT_BTN_CTRL, padx=10, pady=5).pack(side=tk.LEFT, padx=10)
-        tk.Button(self.controls_frame, text="Pass Turn", command=self.pass_turn, font=FONT_BTN_CTRL, padx=10, pady=5).pack(side=tk.LEFT, padx=10)
+        tk.Button(self.controls_frame, text="Pass Turn", command=lambda: self.pass_turn(is_pass=True), font=FONT_BTN_CTRL, padx=10, pady=5).pack(side=tk.LEFT, padx=10)
         tk.Button(self.controls_frame, text="Swap Tiles", command=self.swap_tiles, font=FONT_BTN_CTRL, padx=10, pady=5).pack(side=tk.LEFT,padx=10)
 
         self.refresh_ui()
@@ -193,8 +196,8 @@ class ScrabbleGUI:
 
 
     def _update_scores(self):
-        self.p1_label.config(text=f"Player 1: {self.players[0].score}")
-        self.p2_label.config(text=f"Player 2: {self.players[1].score}")
+        self.p1_label.config(text=f"Player 1: {self.players[0].score} (last move: {self.last_scores[0]})")
+        self.p2_label.config(text=f"Player 2: {self.players[1].score} (last move: {self.last_scores[1]})")
         self.turn_label.config(text=f"Player {self.current_player_idx + 1}'s Turn")
 
     def on_rack_click(self, index):
@@ -210,15 +213,34 @@ class ScrabbleGUI:
                 player = self.players[self.current_player_idx]
                 tile = player.tiles[self.selected_rack_index]
 
+                if tile.letter == ' ':
+                    choice = simpledialog.askstring("Joker Tile", "Enter the letter for this blank tile:")
+
+                    if choice and choice.isalpha() and len(choice) == 1:
+                        tile.letter = choice.upper()
+                    else:
+                        if choice is not None:
+                            messagebox.showwarning("Invalid", "Please enter a single letter (A-Z).")
+                        return
+
                 self.board_draft[(row, col)] = tile
                 self.selected_rack_index = None
                 self.refresh_ui()
 
         elif (row, col) in self.board_draft:
+            tile = self.board_draft[(row, col)]
+
+            if tile.score == 0:
+                tile.letter = ' '
+
             del self.board_draft[(row, col)]
             self.refresh_ui()
 
     def recall_tiles(self):
+        for tile in self.board_draft.values():
+            if tile.score == 0:
+                tile.letter = ' '
+
         self.board_draft.clear()
         self.selected_rack_index = None
         self.refresh_ui()
@@ -234,15 +256,114 @@ class ScrabbleGUI:
             points = self.game.add_word(current_player, placements)
             messagebox.showinfo("Success", f"Word accepted! Points: {points}")
             self.board_draft.clear()
+
+            if self.game.tile_bag.remaining_tiles() == 0 and len(current_player.tiles) == 0:
+                self.end_game()
+                return
+
+            self.last_scores[self.current_player_idx] = points
             self.pass_turn()
 
         except ValueError as e:
             messagebox.showerror("Invalid Move", str(e))
 
-    def pass_turn(self):
+    def pass_turn(self, is_pass=False):
+        if is_pass:
+            self.consecutive_passes[self.current_player_idx] += 1
+            self.last_scores[self.current_player_idx] = 0
+        else:
+            self.consecutive_passes[self.current_player_idx] = 0
+
+        if self.consecutive_passes[self.current_player_idx] > 1:
+            winner_text = "Player 2 Wins !" if self.current_player_idx == 0 else "Player 1 Wins !"
+            msg = (f"GAME OVER\n\n{winner_text}\n\nWanna play again?")
+
+            if messagebox.askyesno("Game Over", msg):
+                self.restart_game()
+            else:
+                self.root.destroy()
+
+            return
+
         self.recall_tiles()
         self.current_player_idx = 1 - self.current_player_idx
         self.refresh_ui()
 
     def swap_tiles(self):
-        messagebox.showinfo("Not yet..", "Will be implemented soon!!")
+        current_player = self.players[self.current_player_idx]
+
+        if len(self.game.tile_bag.tiles) < 7:
+            messagebox.showwarning("Swap Failed", "Not enough tiles in bag to swap (need 7).")
+            return
+
+        letters_input = simpledialog.askstring("Swap Tiles", "Enter letters to swap ('ABC'):")
+
+        if not letters_input:
+            return
+
+        letters_to_swap = letters_input.upper()
+        temp_tiles = [t.letter for t in current_player.tiles]
+        indices_to_swap = []
+
+        try:
+            for letter in letters_to_swap:
+                if letter in temp_tiles:
+                    idx = temp_tiles.index(letter)
+                    indices_to_swap.append(idx)
+                    temp_tiles[idx] = None
+                else:
+                    raise ValueError(f"You don't have the letter '{letter}'")
+        except ValueError as e:
+            messagebox.showerror("Error", str(e))
+            return
+
+        tiles_to_return = []
+
+        for index in sorted(indices_to_swap, reverse=True):
+            tiles_to_return.append(current_player.remove_tile_at_given_index(index))
+
+        new_tiles = self.game.tile_bag.draw_tiles(len(tiles_to_return))
+        current_player.add_tiles(new_tiles)
+
+        self.game.tile_bag.put_back_tiles(tiles_to_return)
+
+        self.last_scores[self.current_player_idx] = 0
+        messagebox.showinfo("Swapped", f"Swapped {len(tiles_to_return)} tiles. Turn Over.")
+
+        self.pass_turn()
+
+    def restart_game(self):
+        self.game = Game(self.dictionary_path)
+        self.players = [self.game.player1, self.game.player2]
+
+        self.current_player_idx = 0
+        self.consecutive_passes = [0,0]
+        self.selected_rack_index = None
+        self.board_draft = {}
+
+        self.refresh_ui()
+
+    def end_game(self):
+        penalties = []
+        for i, player in enumerate(self.players):
+            penalty = sum(tile.score for tile in player.tiles)
+            player.score -= penalty
+            penalties.append(penalty)
+
+        self._update_scores()
+
+        p1_score = self.players[0].score
+        p2_score = self.players[1].score
+
+        winner_text = "It's a Tie!"
+        if p1_score > p2_score:
+            winner_text = "Player 1 Wins!"
+        elif p2_score > p1_score:
+            winner_text = "Player 2 Wins!"
+
+        msg = (f"GAME OVER\n\nFinal Scores (after penalties):\nPlayer 1: {p1_score} (Penalty: -{penalties[0]})\nPlayer 2: {p2_score} (Penalty: -{penalties[1]})\n\n{winner_text}\n\nWanna play again?")
+
+        if messagebox.askyesno("Game Over", msg):
+            self.restart_game()
+        else:
+            self.root.destroy()
